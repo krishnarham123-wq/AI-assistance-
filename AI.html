@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Assistant</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    header button {
+      background: transparent;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      font-size: 20px;
+      padding: 4px;
+    }
+
+    .settings {
+      padding: 12px 16px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .settings label {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .settings input {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 16px;
+    }
+
+    .settings button {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    #key-status {
+      font-size: 12px;
+      color: #4ade80;
+    }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      padding: 10px 14px;
+      border-radius: 12px;
+      max-width: 85%;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 15px;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px 20px 12px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+    }
+
+    .chat-form textarea {
+      flex: 1;
+      resize: none;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .chat-form button {
+      padding: 0 18px;
+      border: none;
+      border-radius: 10px;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .chat-form button:disabled {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>AI Assistant</h1>
+      <button id="toggle-settings" title="API Key">⚙️</button>
+    </header>
+
+    <section id="settings-panel" class="settings hidden">
+      <label for="api-key-input">Gemini API Key:</label>
+      <input type="password" id="api-key-input" placeholder="AIza..." />
+      <button id="save-key-btn" type="button">Save Key</button>
+      <span id="key-status"></span>
+    </section>
+
+    <main id="chat-log" class="chat-log"></main>
+
+    <form id="chat-form" class="chat-form">
+      <textarea id="prompt-input" rows="1" placeholder="Mona hari ahanna..." required></textarea>
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const MODEL = "gemini-2.5-flash";
+    const STORAGE_KEY = "geminiApiKey";
+
+    const chatLog = document.getElementById("chat-log");
+    const chatForm = document.getElementById("chat-form");
+    const promptInput = document.getElementById("prompt-input");
+    const sendBtn = document.getElementById("send-btn");
+    const toggleSettings = document.getElementById("toggle-settings");
+    const settingsPanel = document.getElementById("settings-panel");
+    const apiKeyInput = document.getElementById("api-key-input");
+    const saveKeyBtn = document.getElementById("save-key-btn");
+    const keyStatus = document.getElementById("key-status");
+
+    const history = [];
+
+    function appendMessage(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return div;
+    }
+
+    const savedKey = localStorage.getItem(STORAGE_KEY);
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+    } else {
+      settingsPanel.classList.remove("hidden");
+    }
+
+    toggleSettings.addEventListener("click", () => {
+      settingsPanel.classList.toggle("hidden");
+    });
+
+    saveKeyBtn.addEventListener("click", () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) return;
+      localStorage.setItem(STORAGE_KEY, key);
+      keyStatus.textContent = "Saved!";
+      setTimeout(() => {
+        keyStatus.textContent = "";
+        settingsPanel.classList.add("hidden");
+      }, 1500);
+    });
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      const geminiApiKey = localStorage.getItem(STORAGE_KEY);
+      if (!geminiApiKey) {
+        settingsPanel.classList.remove("hidden");
+        appendMessage("ai", "Mullin API Key eka save karanna.");
+        return;
+      }
+
+      appendMessage("user", prompt);
+      history.push({ role: "user", parts: [{ text: prompt }] });
+      promptInput.value = "";
+      sendBtn.disabled = true;
+
+      const thinkingEl = appendMessage("ai", "Hithanawa...");
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: history })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error?.message || "API error");
+        }
+
+        const reply =
+          data.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text)
+            .join("") || "Uththarayak awe na.";
+
+        history.push({ role: "model", parts: [{ text: reply }] });
+        thinkingEl.textContent = reply;
+      } catch (err) {
+        thinkingEl.textContent = `Error: ${err.message}`;
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
